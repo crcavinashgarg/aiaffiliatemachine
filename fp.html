@@ -1878,7 +1878,7 @@ var IYA_CONFIG_API = "https://www.internetyouthacademy.com/api/masterclass/publi
    a platform-fired or server-side event for the same checkout dedupe against
    this one rather than double-counting. */
 (function(){
-  var KEY='iya_ic', SRC='iya_src', WINDOW_DAYS=30;
+  var KEY='iya_atc_sent', SRC='iya_src', WINDOW_DAYS=30;
   /* Tags we carry through to checkout: the UTM set, an affiliate ref, and the
      ad-platform click ids. */
   var TRACKED=['utm_source','utm_medium','utm_campaign','utm_content','utm_term',
@@ -1934,16 +1934,25 @@ var IYA_CONFIG_API = "https://www.internetyouthacademy.com/api/masterclass/publi
     var a=ev.currentTarget;
     try{ a.setAttribute('href',withSource(a.getAttribute('href'))); }catch(e){}
 
+    /* ── AddToCart, not InitiateCheckout (2 Nov 2026) ─────────────────────────
+       A CTA click is not a checkout. This page loads register.js, so the click opens the
+       form and InitiateCheckout now fires on the form SUBMIT, where Razorpay opens. Left
+       as InitiateCheckout, this handler would have fired that event on the click as well
+       — the same name on two different steps, twice per visitor.
+
+       The key is shared with register.js (ATC_KEY = iya_atc_sent) so the inline handler
+       and the script cannot both count one click. Renamed from iya_ic deliberately: a
+       visitor holding the old key must not have the new event suppressed. */
     try{ if(sessionStorage.getItem(KEY))return; }catch(e){}
-    var eid='ic_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
+    var eid='atc_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
     var props={value:amount(),currency:'INR'};
     /* Carry the channel on the event too, so it is attributable in Meta even
        if TagMango does not store the parameter against the order. */
     if(source.utm_source) props.source=source.utm_source;
     if(source.utm_campaign) props.campaign=source.utm_campaign;
-    if(window.fbq) fbq('track','InitiateCheckout',props,{eventID:eid});
+    if(window.fbq) fbq('track','AddToCart',props,{eventID:eid});
     if(window.dataLayer) dataLayer.push(Object.assign(
-      {event:'initiate_checkout',event_id:eid},props));
+      {event:'add_to_cart',event_id:eid},props));
     try{ sessionStorage.setItem(KEY,eid); }catch(e){}
   }
 

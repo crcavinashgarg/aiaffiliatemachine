@@ -17,6 +17,10 @@
     VERIFY_URL: "/api/verify-payment",
     THANK_YOU_URL: "/AF-Thank-You",
     PRODUCT_NAME: "AI Affiliate Machine — Live Masterclass",
+    // ONE PLACE FOR THE TICKET PRICE. It was a literal 199 inside the Purchase event and
+    // nowhere else; AddToCart and InitiateCheckout need the same number and a third copy
+    // is a third place for a price change to be missed.
+    PRICE: 199,
     DESCRIPTION: "₹199 webinar ticket",
     BRAND_COLOR: "#F5B301",            // page gold
     LOGO_URL: "",                       // optional small square image for the checkout header
@@ -53,6 +57,11 @@
     '  </div>' +
     '</div>';
 
+  /* Shared with every page's own CTA handler, so the two paths cannot both count one
+     click. Named for the event, not for the old one — `iya_ic_sent` still sits in some
+     visitors' sessionStorage and must not suppress the new event. */
+  var ATC_KEY = "iya_atc_sent";
+
   var overlay, form, errorBox, submitBtn, triggerEl;
   var checkoutLoaded = false;
 
@@ -87,6 +96,32 @@
     document.body.classList.add("rzp-lock");
     setError("");
     setTimeout(function () { form.name.focus(); }, 60);
+
+    /* ── AddToCart — they asked for the form (2 Nov 2026) ──────────────────────────
+       The CTA click used to fire InitiateCheckout, which is the wrong event for it: at
+       this point nobody has entered a checkout, they have asked to. AddToCart is the step
+       Meta means. InitiateCheckout has MOVED to the form submit, where Razorpay actually
+       opens — see onSubmit.
+
+       Measured before moving it: all 19 ad sets on the live account optimise for PURCHASE
+       and none for INITIATED_CHECKOUT or ADD_TO_CART, so no ad set's training signal
+       changes. Re-measure before assuming that still holds.
+
+       Guarded by the SAME sessionStorage key the pages' own CTA handlers use, so whichever
+       runs first fires it and neither double-counts. Both paths exist deliberately: a
+       page's handler is inline and fires even if this file never loads, and this file
+       covers the pages that have no handler of their own.
+
+       The guard is READ in a try and the event fires anyway if the read throws — a blocked
+       sessionStorage must mean "possibly counted twice", never "never counted". */
+    var atcSent = null;
+    try { atcSent = sessionStorage.getItem(ATC_KEY); } catch (_) {}
+    if (!atcSent) {
+      var atcId = "atc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+      track("AddToCart", { value: CONFIG.PRICE, currency: "INR" }, { eventID: atcId });
+      try { sessionStorage.setItem(ATC_KEY, atcId); } catch (_) {}
+    }
+
     // warm up Razorpay's script while they type
     loadCheckout();
   }
@@ -162,6 +197,17 @@
     setError("");
     setBusy(true);
 
+    /* ── InitiateCheckout — the details are in and the checkout is opening ─────────
+       Fired after validation passes, so an incomplete form is not a checkout. Razorpay
+       opens within the second, which is exactly what Meta's event means.
+
+       NO session guard here, unlike AddToCart: a second submit after a failed payment is a
+       real second attempt at checking out, not a double count. A fresh eventID each time,
+       so a server-side counterpart could be deduped against it later the way Purchase
+       already is. */
+    track("InitiateCheckout", { value: CONFIG.PRICE, currency: "INR" },
+      { eventID: "ic_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10) });
+
     var order;
     fetch(CONFIG.CREATE_ORDER_URL, {
       method: "POST",
@@ -220,7 +266,8 @@
         if (!j.ok) throw new Error("Could not verify payment. Please WhatsApp us with payment id " + resp.razorpay_payment_id);
         /* eventID = Razorpay payment id = the orderId the tracker sends to Meta's server
            API, so Meta merges browser + server into ONE Purchase instead of two. */
-        track("Purchase", { value: 199, currency: "INR" }, { eventID: resp.razorpay_payment_id });
+        track("Purchase", { value: CONFIG.PRICE, currency: "INR" },
+          { eventID: resp.razorpay_payment_id });
         var q = "?pid=" + encodeURIComponent(resp.razorpay_payment_id) +
                 "&n=" + encodeURIComponent(data.name) +
                 "&e=" + encodeURIComponent(data.email);

@@ -1878,7 +1878,7 @@ var IYA_CONFIG_API = "https://www.internetyouthacademy.com/api/masterclass/publi
    a platform-fired or server-side event for the same checkout dedupe against
    this one rather than double-counting. */
 (function(){
-  var KEY='iya_ic', SRC='iya_src', WINDOW_DAYS=30;
+  var KEY='iya_atc_sent', SRC='iya_src', WINDOW_DAYS=30;
   /* Tags we carry through to checkout: the UTM set, an affiliate ref, and the
      ad-platform click ids. */
   var TRACKED=['utm_source','utm_medium','utm_campaign','utm_content','utm_term',
@@ -1934,16 +1934,24 @@ var IYA_CONFIG_API = "https://www.internetyouthacademy.com/api/masterclass/publi
     var a=ev.currentTarget;
     try{ a.setAttribute('href',withSource(a.getAttribute('href'))); }catch(e){}
 
+    /* ── AddToCart, not InitiateCheckout (2 Nov 2026) ─────────────────────────
+       A CTA click is not a checkout. There is no form on this page — the CTA goes straight
+       to TagMango — so InitiateCheckout simply never fires here, rather than meaning
+       something different from what it means on the form pages. One event name, one
+       meaning, every page.
+
+       Measured before the rename: all 19 ad sets on the live account optimise for PURCHASE,
+       none for INITIATED_CHECKOUT, so nothing was trained on this event. */
     try{ if(sessionStorage.getItem(KEY))return; }catch(e){}
-    var eid='ic_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
+    var eid='atc_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);
     var props={value:amount(),currency:'INR'};
     /* Carry the channel on the event too, so it is attributable in Meta even
        if TagMango does not store the parameter against the order. */
     if(source.utm_source) props.source=source.utm_source;
     if(source.utm_campaign) props.campaign=source.utm_campaign;
-    if(window.fbq) fbq('track','InitiateCheckout',props,{eventID:eid});
+    if(window.fbq) fbq('track','AddToCart',props,{eventID:eid});
     if(window.dataLayer) dataLayer.push(Object.assign(
-      {event:'initiate_checkout',event_id:eid},props));
+      {event:'add_to_cart',event_id:eid},props));
     try{ sessionStorage.setItem(KEY,eid); }catch(e){}
   }
 
