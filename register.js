@@ -20,8 +20,8 @@
     // ONE PLACE FOR THE TICKET PRICE. It was a literal 199 inside the Purchase event and
     // nowhere else; AddToCart and InitiateCheckout need the same number and a third copy
     // is a third place for a price change to be missed.
-    PRICE: 199,
-    DESCRIPTION: "₹199 webinar ticket",
+    PRICE: 97,
+    DESCRIPTION: "₹97 webinar ticket",
     BRAND_COLOR: "#F5B301",            // page gold
     LOGO_URL: "",                       // optional small square image for the checkout header
     CHECKOUT_JS: "https://checkout.razorpay.com/v1/checkout.js"
@@ -34,7 +34,7 @@
     '    <button class="rzp-close" type="button" aria-label="Close">&times;</button>' +
     '    <div class="rzp-head">' +
     '      <div class="rzp-eyebrow">Reserve your seat</div>' +
-    '      <h2 class="rzp-title" id="rzpTitle">Live Masterclass · <em>₹199</em></h2>' +
+    '      <h2 class="rzp-title" id="rzpTitle">Live Masterclass · <em>₹97</em></h2>' +
     '      <p class="rzp-sub">Fill in three details. Payment opens right after.</p>' +
     '    </div>' +
     '    <form class="rzp-form" id="rzpForm" novalidate>' +

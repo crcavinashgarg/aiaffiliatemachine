@@ -2,7 +2,7 @@
 // → { order_id, amount, currency, key_id }
 const { env, json, cors, readBody, razorpay } = require("./_lib");
 
-const AMOUNT_PAISE = parseInt(process.env.TICKET_AMOUNT_PAISE || "19900", 10); // ₹199
+const AMOUNT_PAISE = parseInt(process.env.TICKET_AMOUNT_PAISE || "9700", 10); // ₹97
 // Must equal the TagMango Mango name EXACTLY: the tracker identifies the product by this string.
 const PRODUCT_NAME = process.env.PRODUCT_NAME || "AI Affiliate Masterclass";
 
